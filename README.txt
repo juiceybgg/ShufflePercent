@@ -30,7 +30,7 @@ AFTER A GAME UPDATE
   2. Look for a newer Shuffle%: https://github.com/BigRyPulls/ShufflePercent/releases
   3. Still nothing and you really want to play? Put VHOLUME back on the game version this Shuffle% was made for
      (Steam build listed in GAME VERSION below). Steps and the Steam console command:
-     https://bigrypulls.github.io/ShufflePercent/#game-updates
+     https://github.com/BigRyPulls/ShufflePercent#game-updated
 
 GAME VERSION
   This Shuffle% was made for VHOLUME Steam build 26877153 (updated 2026-11-25).

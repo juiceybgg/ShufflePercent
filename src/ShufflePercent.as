@@ -1913,6 +1913,10 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
             // ALL ticks everything.
             if (Mode == 2)
                 Cfg.Excluded.Empty();
+            // A playlist only holds levels from the pool in view: picks from categories that are no longer
+            // shown are dropped, so they cannot sit unseen at the front of the order.
+            if (Cfg.bPlaylist)
+                PlDropOutsidePool();
         }
         else if (Id >= 9 && Id <= 12)
         {
@@ -4072,7 +4076,81 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
             PlPaths.Add(Pls.Items[S + k]);
         Cfg.bRacetrackFirst = Pls.Race[Idx];
         Cfg.bCreditsLast = Pls.Cred[Idx];
+        PlShowWholePlaylist();
         SaveCfg();
+    }
+
+    bool InPoolShown(FString Path)
+    {
+        TArray<int> Cats = ModeCats();
+        for (int c = 0; c < Cats.Num(); c++)
+        {
+            TArray<FString> L = CatShown(Cats[c]);
+            for (int i = 0; i < L.Num(); i++)
+            {
+                if (L[i] == Path)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    // Remove playlist picks that are not in the pool currently shown, and save the playlist.
+    void PlDropOutsidePool()
+    {
+        bool bChanged = false;
+        for (int i = PlPaths.Num() - 1; i >= 0; i--)
+        {
+            if (!InPoolShown(PlPaths[i]))
+            {
+                PlPaths.RemoveAt(i);
+                bChanged = true;
+            }
+        }
+        if (bChanged)
+            PlCommit();
+    }
+
+    // Loading a playlist shows a pool that holds all of its levels (MAIN, B-SIDES, OTHER, or ALL if mixed).
+    void PlShowWholePlaylist()
+    {
+        bool bMain = false;
+        bool bB = false;
+        bool bOther = false;
+        for (int k = 0; k < PlPaths.Num(); k++)
+        {
+            FString P = PlPaths[k];
+            bool bFound = false;
+            for (int c = 0; c < 3 && !bFound; c++)
+            {
+                TArray<FString> L = CatShown(c);
+                for (int i = 0; i < L.Num(); i++)
+                {
+                    if (L[i] == P)
+                    {
+                        if (c == 0)
+                            bMain = true;
+                        else if (c == 1)
+                            bB = true;
+                        else
+                            bOther = true;
+                        bFound = true;
+                        break;
+                    }
+                }
+            }
+        }
+        int Kinds = (bMain ? 1 : 0) + (bB ? 1 : 0) + (bOther ? 1 : 0);
+        if (Kinds == 0)
+            return;
+        if (Kinds > 1)
+            Mode = 2;
+        else if (bMain)
+            Mode = 0;
+        else if (bB)
+            Mode = 1;
+        else
+            Mode = 3;
     }
 
     // Write the working list (and the two ticks) back into the selected playlist.

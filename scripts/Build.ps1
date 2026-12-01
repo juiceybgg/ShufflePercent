@@ -153,7 +153,7 @@ try {
         if ((Sha $live) -ne $state.stockSha) { break }
         Write-Host 'No cache from this launch; trying the next launch mode...'
     }
-    if ((Sha $live) -eq $state.stockSha) { throw ('No cache was generated - this game version is not supported by this Shuffle% yet (compile errors: see the error window or this log). The game is left unmodded. What to do: ' + 'https://bigrypulls.github.io/ShufflePercent/#game-updates') }
+    if ((Sha $live) -eq $state.stockSha) { throw ('No cache was generated - this game version is not supported by this Shuffle% yet (compile errors: see the error window or this log). The game is left unmodded. What to do: ' + 'https://github.com/BigRyPulls/ShufflePercent#game-updated') }
     Copy-Item $live "$build\generated.Cache" -Force
     Copy-Item $stock $live -Force
 
@@ -161,7 +161,7 @@ try {
     $py = Find-Python $rel
     Write-Host "Using Python: $py"
     & $py -I "$rel\tools\merge.py" $stock "$build\generated.Cache" "$build\PrecompiledScript.Cache"
-    if ($LASTEXITCODE -ne 0) { throw ('Merge/verification failed - the game changed something Shuffle% uses. The game is left unmodded. What to do: ' + 'https://bigrypulls.github.io/ShufflePercent/#game-updates') }
+    if ($LASTEXITCODE -ne 0) { throw ('Merge/verification failed - the game changed something Shuffle% uses. The game is left unmodded. What to do: ' + 'https://github.com/BigRyPulls/ShufflePercent#game-updated') }
 
     # ---- 5. Install (or leave the game untouched for Check) ----------------------------------
     Clear-Staged

@@ -1,5 +1,11 @@
 # Shuffle% changelog
 
+## 1.0.3
+- Playlists only hold levels from the pool you are looking at. Switching between MAIN / B-SIDES / ALL / OTHER drops
+  picks from categories that are no longer shown, so a B-side picked in the B-SIDES view is #1, not #33 behind hidden
+  main levels.
+- Loading a playlist opens a view that shows all of its levels (MAIN, B-SIDES, OTHER, or ALL if it is mixed).
+
 ## 1.0.2
 - Level changes no longer leave the game's leaderboard on screen in the next map, and Shuffle% never hides the
   leaderboard or changes input any more (fixes Tab locking movement).

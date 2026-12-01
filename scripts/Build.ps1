@@ -4,7 +4,7 @@
 #   Auto    : Install only if the game updated or the mod is missing; otherwise says "up to date".
 # The stock (vanilla) cache is kept in release\stock. A new game build is detected by the stock cache changing
 # (Steam replaces it) and the Steam build id; the new file becomes the new stock automatically.
-param([ValidateSet('Install', 'Check', 'Auto')][string]$Action = 'Install')
+param([ValidateSet('Install', 'Check', 'Auto')][string]$Action = 'Install', [switch]$StartGame)
 $ErrorActionPreference = 'Stop'
 $rel       = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 . "$PSScriptRoot\Common.ps1"
@@ -153,7 +153,7 @@ try {
         if ((Sha $live) -ne $state.stockSha) { break }
         Write-Host 'No cache from this launch; trying the next launch mode...'
     }
-    if ((Sha $live) -eq $state.stockSha) { throw 'No cache was generated - the script has compile errors (see the error window that appeared, or this log).' }
+    if ((Sha $live) -eq $state.stockSha) { throw ('No cache was generated - this game version is not supported by this Shuffle% yet (compile errors: see the error window or this log). The game is left unmodded. What to do: ' + 'https://bigrypulls.github.io/ShufflePercent/#game-updates') }
     Copy-Item $live "$build\generated.Cache" -Force
     Copy-Item $stock $live -Force
 
@@ -161,7 +161,7 @@ try {
     $py = Find-Python $rel
     Write-Host "Using Python: $py"
     & $py -I "$rel\tools\merge.py" $stock "$build\generated.Cache" "$build\PrecompiledScript.Cache"
-    if ($LASTEXITCODE -ne 0) { throw 'Merge/verification failed - the game changed something the mod uses. Details above.' }
+    if ($LASTEXITCODE -ne 0) { throw ('Merge/verification failed - the game changed something Shuffle% uses. The game is left unmodded. What to do: ' + 'https://bigrypulls.github.io/ShufflePercent/#game-updates') }
 
     # ---- 5. Install (or leave the game untouched for Check) ----------------------------------
     Clear-Staged
@@ -190,4 +190,16 @@ catch {
 finally {
     Add-Content "$build\last-result.txt" ("{0}  {1}  {2}" -f (Get-Date -Format 's'), $result, $Action)
     Stop-Transcript | Out-Null
+    if ($StartGame -and ($result -eq 'INSTALLED' -or $result -eq 'UP TO DATE')) {
+        # The compile step's game (and its crash reporter) must be fully gone, or Steam ignores the launch.
+        for ($i = 0; $i -lt 50 -and (Get-Process 'VHOLUME-Win64-Shipping', 'CrashReportClient' -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 200 }
+        Start-Sleep 2
+        Write-Host 'Starting VHOLUME through Steam...'
+        Start-Process 'steam://rungameid/4131730'
+        for ($i = 0; $i -lt 40 -and -not (Get-Process 'VHOLUME-Win64-Shipping' -ErrorAction SilentlyContinue); $i++) { Start-Sleep -Milliseconds 500 }
+        if (-not (Get-Process 'VHOLUME-Win64-Shipping' -ErrorAction SilentlyContinue)) {
+            Write-Host 'Steam did not start it; starting the game directly...'
+            Start-Process $exe -WorkingDirectory $bin
+        }
+    }
 }

@@ -626,7 +626,6 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
             RunIndex = Run.Index;
             RunCache = Run;
             Stats = LoadStats();
-            LevelBeginReal = Gameplay::GetRealTimeSeconds();
             if (Run.Index >= 0 && Run.Index < Run.Order.Num())
                 LevelStartBest = SpGameBestMs(Run.Order[Run.Index]);
             System::SetTimer(this, n"SpTick", 0.02, true);
@@ -697,10 +696,18 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
             }
             LevelBanked = 0;
             LevelResets = 0;
-            // Let the game's own end-of-level code (PB check, ghost save, stats) finish and its leaderboard
-            // come fully up first; switching while it is still appearing let it carry over into the next map.
-            // Lap maps have no end screen and restart the lap clock at once, so go quickly there.
-            System::SetTimer(this, n"AdvanceRun", GI.bIsLapMode ? 0.25 : 3.0, false);
+            // The game's end-of-level leaderboard is opened by its Blueprint once the scores arrive (a varying
+            // delay). Switching before it has opened made it open late, in the next map. So wait until it is
+            // on screen, then switch a moment later: the old map takes it down and nothing is left pending.
+            // Only looks; never hides it or changes input. The next lap's clock is not counted while waiting.
+            // Lap maps (racetrack) loop: leaving while the lap is still "finished" carried that state into the
+            // next map, which then opened its own leaderboard on load. So on lap maps the game's own lap restart
+            // is done first (see WaitForLeaderboard).
+            FinishReal = Gameplay::GetRealTimeSeconds();
+            bLbSeen = false;
+            bLapWait = GI.bIsLapMode;
+            bLapRestarted = false;
+            System::SetTimer(this, n"WaitForLeaderboard", 0.05, true);
         }
 
         float64 Live = 0;
@@ -734,62 +741,12 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         }
         PanelLive = Live;
         RunTotal = Accum + LevelBanked + Live;
-        if (!bAdvancing)
-            ClearLeftoverLeaderboard(Live);
         if (RunText == nullptr || RunText.GetParent() == nullptr)
             RunText = FindOurText();
         if (RunText == nullptr)
             AttachHud();
         if (RunText != nullptr)
             RunText.SetText(FText::FromString(FormatTime(Accum + LevelBanked + Live)));
-    }
-
-    // A map entered straight after another can inherit the previous end-of-level leaderboard.
-    // Only in the first seconds after the level loads, once, and never after the player has pressed
-    // Tab (the game's own leaderboard key): hide a leftover leaderboard (only hidden, never removed)
-    // and give the game its input back. A leaderboard the player opens is never touched.
-    bool bLbCleared = false;
-    bool bLbTabSeen = false;
-    float64 LevelBeginReal = 0;
-    void ClearLeftoverLeaderboard(float64 T)
-    {
-        if (bLbCleared || bLbTabSeen || bWePaused || bFinalShown)
-            return;
-        if (Gameplay::GetRealTimeSeconds() - LevelBeginReal > 5.0)
-        {
-            bLbCleared = true;
-            return;
-        }
-        APlayerController KeyPC = Gameplay::GetPlayerController(0);
-        if (KeyPC != nullptr && KeyPC.IsInputKeyDown(EKeys::Tab))
-        {
-            bLbTabSeen = true;
-            return;
-        }
-        TArray<UUserWidget> Widgets;
-        Widget::GetAllWidgetsOfClass(Widgets, UUserWidget::StaticClass(), false);
-        bool bHid = false;
-        for (int i = 0; i < Widgets.Num(); i++)
-        {
-            UUserWidget W = Widgets[i];
-            if (W == nullptr || !W.IsInViewport())
-                continue;
-            if (W.GetClass().GetName().ToString().Contains("Leaderboard"))
-            {
-                W.SetVisibility(ESlateVisibility::Collapsed);
-                bHid = true;
-            }
-        }
-        if (bHid)
-        {
-            APlayerController PC = Gameplay::GetPlayerController(0);
-            if (PC != nullptr)
-            {
-                Widget::SetInputMode_GameOnly(PC);
-                PC.bShowMouseCursor = false;
-            }
-            bLbCleared = true;
-        }
     }
 
     void BankAttempt(float64 Seconds)
@@ -822,6 +779,63 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         Gameplay::SaveGameToSlot(History, "ShufflePercentHistory", 0);
     }
 
+    float64 FinishReal = 0;
+    bool bLbSeen = false;
+    float64 LbSeenAt = 0;
+
+    bool LeaderboardOnScreen()
+    {
+        TArray<UUserWidget> Widgets;
+        Widget::GetAllWidgetsOfClass(Widgets, UUserWidget::StaticClass(), false);
+        for (int i = 0; i < Widgets.Num(); i++)
+        {
+            UUserWidget W = Widgets[i];
+            if (W != nullptr && W.IsInViewport() && W.IsVisible() && W.GetClass().GetName().ToString().Contains("Leaderboard"))
+                return true;
+        }
+        return false;
+    }
+
+    bool bLapWait = false;
+    bool bLapRestarted = false;
+    float64 LapRestartAt = 0;
+
+    UFUNCTION()
+    void WaitForLeaderboard()
+    {
+        float64 T = Gameplay::GetRealTimeSeconds() - FinishReal;
+        if (bLapWait)
+        {
+            // Lap map: do the game's own lap restart (what its loop does after every lap), which clears the
+            // finished state, then leave a moment later. The game's finish code has already run (we only get
+            // here after EndTimer wrote the lap time).
+            if (!bLapRestarted && T >= 0.25)
+            {
+                ANewParkourCharacter Pc = Cast<ANewParkourCharacter>(Gameplay::GetPlayerCharacter(0));
+                if (Pc != nullptr)
+                    Pc.BeginNewRunFromStart();
+                bLapRestarted = true;
+                LapRestartAt = T;
+            }
+            if (bLapRestarted && T >= LapRestartAt + 0.3)
+            {
+                System::ClearTimer(this, "WaitForLeaderboard");
+                AdvanceRun();
+            }
+            return;
+        }
+        if (!bLbSeen && LeaderboardOnScreen())
+        {
+            bLbSeen = true;
+            LbSeenAt = T;
+        }
+        if ((bLbSeen && T >= LbSeenAt + 0.25) || T >= 8.0)
+        {
+            System::ClearTimer(this, "WaitForLeaderboard");
+            AdvanceRun();
+        }
+    }
+
     UFUNCTION()
     void AdvanceRun()
     {
@@ -841,7 +855,6 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
             return;
         }
         SaveRun(Run);
-        bLbCleared = false;
         SpOpen(Run.Order[Run.Index]);
     }
 

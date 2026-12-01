@@ -1,6 +1,18 @@
 # Shuffle% changelog
 
-## 1.0.1
+## 1.0.2
+- Level changes no longer leave the game's leaderboard on screen in the next map, and Shuffle% never hides the
+  leaderboard or changes input any more (fixes Tab locking movement).
+  - Normal levels: after a finish, Shuffle% waits until the game has opened its own end-of-level leaderboard, then
+    switches (the leaderboard needs the online result, so this takes a few seconds; switching earlier made it open
+    in the next map). If none appears within 8 s (e.g. offline) it switches anyway.
+  - Racetrack: the finish line is next to the start, so the game is still "finished" until the next lap starts.
+    Shuffle% now does the game's own new-lap reset first, then switches about half a second after the finish.
+- INSTALL.cmd starts VHOLUME when it is done.
+- The page and README say which VHOLUME build each Shuffle% version is for, and what to do after a game update.
+- Installer: merge no longer stops on a coincidental byte match ("func id ... outside class record").
+
+## 1.0.1 (superseded by 1.0.2)
 - Level change waits 3 s after a finish (was 1.5 s), so the game's end-of-level leaderboard is fully up and closes with the map change instead of carrying over.
 - Leftover-leaderboard safety net now only runs in the first 5 s after a level loads, once, and never after Tab: opening the leaderboard yourself no longer locks movement.
 

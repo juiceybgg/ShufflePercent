@@ -180,8 +180,13 @@ def merge(stock, gen):
                 i = gen.find(u32(old), mod['start'], mod['end'])
                 while i != -1:
                     if not any(a <= i < b for a, b in bc_ranges):
-                        assert any(c['offset'] <= i < c['end'] for c in mod['m']['classes']), f'func id {old} outside class record at {i:#x}'
-                        mb[i - base:i - base + 4] = u32(new); patched.append(('class-record', hex(i), old, new))
+                        if any(c['offset'] <= i < c['end'] for c in mod['m']['classes']):
+                            mb[i - base:i - base + 4] = u32(new); patched.append(('class-record', hex(i), old, new))
+                        else:
+                            # Function ids only live in bytecode and class records. A match anywhere else is a
+                            # coincidental byte pattern (e.g. inside a hash) and must not be touched; verify()
+                            # below still proves every reference resolves exactly as before.
+                            patched.append(('skipped-coincidence', hex(i), old, new))
                     i = gen.find(u32(old), i + 1, mod['end'])
         mod_blobs.append(bytes(mb))
 

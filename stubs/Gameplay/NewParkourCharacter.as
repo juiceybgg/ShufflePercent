@@ -12,4 +12,10 @@ class ANewParkourCharacter : ACharacter
 
     UFUNCTION()
     bool IsGamePaused() { return false; }
+
+    // The game's own "back to the start" for a new run: clears the finished state, resets the timer and lap
+    // count (what racetrack's loop does after every lap). Used before leaving racetrack so the next map does
+    // not inherit a finished level and open its leaderboard.
+    UFUNCTION()
+    void BeginNewRunFromStart() {}
 }

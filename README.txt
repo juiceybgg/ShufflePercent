@@ -21,12 +21,20 @@ INSTALL
   3. Close VHOLUME. Double-click INSTALL.cmd. It finds the game through Steam by itself; if it can't, it asks you to
      paste the VHOLUME folder (or the .exe) path, or browse to it, and remembers it.
      It builds Shuffle% with the game's own compiler: a game window opens and closes by itself, it takes a minute or two.
-     When it says "Installed", start the game normally.
+     When it says "Installed", VHOLUME starts by itself through Steam.
 
 AFTER A GAME UPDATE
-  Steam may replace the game's script file, which switches the mod off. Double-click UPDATE.cmd: it notices the new
-  game version, rebuilds Shuffle% against it, and tells you plainly if something no longer fits (the game is then left
-  unmodded).
+  Steam may replace the game's script file, which switches the mod off. In order:
+  1. Double-click UPDATE.cmd: it rebuilds Shuffle% for the new game version, or tells you plainly if something no
+     longer fits (the game is then left unmodded).
+  2. Look for a newer Shuffle%: https://github.com/BigRyPulls/ShufflePercent/releases
+  3. Still nothing and you really want to play? Put VHOLUME back on the game version this Shuffle% was made for
+     (Steam build listed in GAME VERSION below). Steps and the Steam console command:
+     https://bigrypulls.github.io/ShufflePercent/#game-updates
+
+GAME VERSION
+  This Shuffle% was made for VHOLUME Steam build 26877153 (updated 2026-11-25).
+  Steam console command for that version: download_depot 4131730 4131731 3802526547632874139
 
 REMOVE
   Double-click RESTORE.cmd. The game goes back to its original script file. Your Shuffle% saves (settings, playlists,
@@ -35,7 +43,9 @@ REMOVE
 GOOD TO KNOW
   - It only touches what it adds: Script\ShufflePercent and the game's one compiled script file. Other mods' files are never
     moved or deleted, and before anything of someone else's could be replaced a copy is saved to core\backup.
-  - Shuffle% only reads game timing and your saved bests. It does not write times, ghosts or leaderboard entries.
+  - It's essentially a glorified level loader: it picks the levels and loads them one after another, and the
+    game plays each one exactly as normal, so your individual level times are recorded as usual.
+  - A full Shuffle% run has its own separate timer, kept by the mod. It does not touch the game's full-run times.
   - It does change the game's script file, though. If you play online or care about leaderboard eligibility, run
     RESTORE.cmd first. You use it at your own risk; it is an unofficial fan mod.
   - If something goes wrong, core\build\build-log.txt has the full log. In Steam, "Verify integrity of game files"

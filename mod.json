@@ -1,4 +1,6 @@
 {
   "name": "ShufflePercent",
-  "cls": "UShufflePercentSubsystem"
+  "cls": "UShufflePercentSubsystem",
+  "title": "Shuffle%",
+  "about": "Random runs, challenges and playlists"
 }

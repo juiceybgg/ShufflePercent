@@ -24,6 +24,8 @@ Every run is saved with splits. Press F8 during a run to see them.
 
 To uninstall, run `RESTORE.cmd`.
 
+Already have an older version installed? Run `RESTORE.cmd` from the old folder first, then `INSTALL.cmd` from the new one.
+
 ## Game updated?
 
 Run `UPDATE.cmd`. If that doesn't fix it, check [releases](https://github.com/BigRyPulls/ShufflePercent/releases) for a new version.

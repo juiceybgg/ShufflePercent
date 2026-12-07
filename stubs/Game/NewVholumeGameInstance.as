@@ -33,4 +33,39 @@ class UNewVholumeGameInstance : UVholumeGameInstance
 
     UFUNCTION()
     void ResumeTimer() {}
+
+    // Ghost camera (the game's ghost POV / spectate mode). GhostIndex = index in the active replays (-1 = pick).
+    UFUNCTION()
+    void GhostSeePOV(int GhostIndex = -1) {}
+
+    UFUNCTION()
+    void StopGhostPOV(bool bFlowStart = true) {}
+
+    UFUNCTION()
+    bool IsInGhostReplayPOV() const { return false; }
+
+    UFUNCTION()
+    void GhostSeekPOVToTime(float64 TimeSeconds) {}
+
+    UFUNCTION()
+    float64 GetGhostPOVCurrentTime() const { return 0; }
+
+    UFUNCTION()
+    float64 GetGhostPOVTotalDuration() const { return 0; }
+
+    // Remote player POV (the game's own spectate camera; local only).
+    UFUNCTION()
+    void SpectateRemotePlayer(ANewParkourCharacter Target) {}
+
+    UFUNCTION()
+    void StopSpectatorPOV(bool bFlowStart) {}
+
+    // Ends the game's campaign (full-game) run, if one is armed.
+    UFUNCTION()
+    void ResetCampaignRun() {}
+
+    // Lobby (host): the name shown in the lobby browser.
+    UFUNCTION()
+    void SetLobbyDisplayName(FString NewName) {}
+
 }

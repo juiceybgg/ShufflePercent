@@ -1,5 +1,5 @@
 // STAND-IN for the game's own Gameplay/NewParkourCharacter.as - compile-time only (dropped by merge.py; the real
-// class is used at runtime, matched by name). Declares only the pause calls the F8 splits panel uses.
+// class is used at runtime, matched by name). Declares only the few calls the mods use.
 UCLASS()
 class ANewParkourCharacter : ACharacter
 {
@@ -14,8 +14,16 @@ class ANewParkourCharacter : ACharacter
     bool IsGamePaused() { return false; }
 
     // The game's own "back to the start" for a new run: clears the finished state, resets the timer and lap
-    // count (what racetrack's loop does after every lap). Used before leaving racetrack so the next map does
-    // not inherit a finished level and open its leaderboard.
+    // count (what racetrack's loop does after every lap).
     UFUNCTION()
     void BeginNewRunFromStart() {}
+
+    // The cut second character ("Roberta"). The game forces it false in CheckForRobertaMode on every
+    // spawn; a mod can set it back on. Plain UPROPERTY bool, same flags as the real one.
+    UPROPERTY()
+    bool RobertaMode;
+
+    // Chat from this player (client -> host -> everyone). VHOLUME Ranked: a player's own record at match start.
+    UFUNCTION()
+    void SendChatMessage(FString Message, EChatMessageType Type, FString BubbleOverride) {}
 }

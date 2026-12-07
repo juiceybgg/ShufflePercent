@@ -10,3 +10,9 @@ UNewSaveGame GetSaveGameObject()
 {
     return nullptr;
 }
+
+// True while the game's pause menu is open (same game module).
+bool IsInPauseMenu()
+{
+    return false;
+}

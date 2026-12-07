@@ -671,6 +671,7 @@ def read_function(c: Cursor, scope: str, kind: str) -> dict[str, Any]:
     vo_n, _, _ = c.fixed_array(4, "Function.VariableInfoOffset")
     vx_n, _, _ = c.fixed_array(4, "Function.VariableInfoOption")
     stack_needed, _ = c.i32("Function.StackNeeded")
+    _id_at = c.pos
     func_id, _ = c.i32("Function.Id")
     declared_at, _ = c.i32("Function.DeclaredAt")
     lines, _, _ = c.i32_array("Function.LineNumbers")
@@ -688,7 +689,9 @@ def read_function(c: Cursor, scope: str, kind: str) -> dict[str, Any]:
         raise ParseFailure(f"{scope}::{name}: bytecode range exceeds function record")
     if refs_end > c.pos:
         raise ParseFailure(f"{scope}::{name}: bytecode-reference range exceeds function record")
+    _fid_off = _id_at
     return {
+        "id_offset": _fid_off,
         "kind": kind,
         "scope": scope,
         "name": name,
@@ -788,14 +791,19 @@ def read_class(c: Cursor, module: str, functions: list[dict[str, Any]]) -> dict[
     for _ in range(c.count("Class.Methods", MIN_FUNCTION_BYTES)[0]):
         functions.append(read_function(c, scope, "ClassMethod"))
     methods = functions[method_start:]
+    _mt_at = c.pos
     method_table, _, _ = c.i32_array("Class.MethodTable")
+    _mt_end = c.pos
     derived_from, _ = c.i64("Class.DerivedFrom")
     shadow_type, _ = c.i64("Class.ShadowType")
     for _ in range(c.count("Class.Constructors", MIN_FUNCTION_BYTES)[0]):
         functions.append(read_function(c, scope, "Constructor"))
     ctors = functions[method_start + len(methods) :]
+    _fr_at = c.pos
     factory_n, _, _ = c.fixed_array(8, "Class.FactoryRefs")
+    _br_at = c.pos
     behavior_refs_n, _, _ = c.fixed_array(8, "Class.BehaviorRefs")
+    _br_end = c.pos
     for _ in range(c.count("Class.BehaviorFunctions", MIN_FUNCTION_BYTES)[0]):
         functions.append(read_function(c, scope, "Behavior"))
     behaviors = functions[method_start + len(methods) + len(ctors) :]
@@ -832,6 +840,7 @@ def read_class(c: Cursor, module: str, functions: list[dict[str, Any]]) -> dict[
         "properties": props,
         "methods": [x["qualified"] for x in methods],
         "method_table": method_table,
+        "ref_regions": [("MethodTable", _mt_at, _mt_end), ("FactoryRefs", _fr_at, _br_at), ("BehaviorRefs", _br_at, _br_end)],
         "constructors": [x["qualified"] for x in ctors],
         "behaviors": [x["qualified"] for x in behaviors],
         "derived_from": derived_from,

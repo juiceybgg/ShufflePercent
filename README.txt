@@ -33,16 +33,17 @@ AFTER A GAME UPDATE
      https://github.com/BigRyPulls/ShufflePercent#game-updated
 
 GAME VERSION
-  This Shuffle% was made for VHOLUME Steam build 26877153 (updated 2026-11-25).
-  Steam console command for that version: download_depot 4131730 4131731 3802526547632874139
+  This Shuffle% was made for VHOLUME Steam build 27187938 (updated 2026-12-07).
+  Steam console command for that version: download_depot 4131730 4131731 2985679059996029881
 
 REMOVE
   Double-click RESTORE.cmd. The game goes back to its original script file. Your Shuffle% saves (settings, playlists,
   run history) are kept in the game's normal save folder and are not deleted.
 
 GOOD TO KNOW
-  - It only touches what it adds: Script\ShufflePercent and the game's one compiled script file. Other mods' files are never
-    moved or deleted, and before anything of someone else's could be replaced a copy is saved to core\backup.
+  - It only touches what it adds: its own script folder and the game's one compiled script file. Other mods' files are
+    never moved or deleted. A copy of the original game file is kept in %LOCALAPPDATA%\VHOLUME-Mods.
+  - Updating from 1.0.x: run the old version's RESTORE.cmd once before installing this one.
   - It's essentially a glorified level loader: it picks the levels and loads them one after another, and the
     game plays each one exactly as normal, so your individual level times are recorded as usual.
   - A full Shuffle% run has its own separate timer, kept by the mod. It does not touch the game's full-run times.

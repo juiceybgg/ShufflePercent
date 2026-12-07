@@ -43,7 +43,8 @@ REMOVE
 GOOD TO KNOW
   - It only touches what it adds: its own script folder and the game's one compiled script file. Other mods' files are
     never moved or deleted. A copy of the original game file is kept in %LOCALAPPDATA%\VHOLUME-Mods.
-  - Updating from 1.0.x: run the old version's RESTORE.cmd once before installing this one.
+  - Updating from an older version after a game update: just run INSTALL.cmd. Do NOT run an old RESTORE.cmd then;
+    1.0.3 and older would put the previous game's file back (fix: Steam > Verify integrity of game files).
   - It's essentially a glorified level loader: it picks the levels and loads them one after another, and the
     game plays each one exactly as normal, so your individual level times are recorded as usual.
   - A full Shuffle% run has its own separate timer, kept by the mod. It does not touch the game's full-run times.

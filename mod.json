@@ -2,5 +2,6 @@
   "name": "ShufflePercent",
   "cls": "UShufflePercentSubsystem",
   "title": "Shuffle%",
-  "about": "Random runs, challenges and playlists"
+  "about": "Random runs, challenges and playlists",
+  "repo": "juiceybgg/ShufflePercent"
 }

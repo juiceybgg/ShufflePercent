@@ -2,6 +2,7 @@
 
 ## 1.1.2
 
+- Download re-uploaded: INSTALL.cmd now says which version you are installing, which you have and which is newest, and can fetch the newest one for you.
 No change to how Shuffle% plays. Installer update:
 - Works with the 2026-12-07 VHOLUME update.
 - Installs alongside our other VHOLUME mods: each install adds to the others.

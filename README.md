@@ -24,7 +24,7 @@ Every run is saved with splits. Press F8 during a run to see them.
 
 To uninstall, run `RESTORE.cmd`.
 
-Already have an older version installed? Run `RESTORE.cmd` from the old folder first, then `INSTALL.cmd` from the new one.
+Updating from an older version: just run `INSTALL.cmd` from the new download. Do not run the old version's `RESTORE.cmd` after a game update: 1.0.3 and older would put the previous game's script file back. If you already did, use Steam's Verify integrity of game files, then install.
 
 ## Game updated?
 

@@ -5,7 +5,7 @@
 No change to how Shuffle% plays. Installer update:
 - Works with the 2026-12-07 VHOLUME update.
 - Installs alongside our other VHOLUME mods: each install adds to the others.
-- Updating from 1.0.x: run the old version's RESTORE.cmd once before installing.
+- Updating from 1.0.x after a game update: just run the new INSTALL.cmd. Do not run the old RESTORE.cmd.
 - The installer no longer mistakes a game file changed by another mod (for example InfiniRace) for the original. It now tells you, and lets you keep that file and continue from the original game file, or cancel ([#1](https://github.com/juiceybgg/ShufflePercent/issues/1)).
 
 ## 1.0.3

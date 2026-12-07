@@ -4,7 +4,7 @@ Stock modules are copied byte-for-byte. The mod module is appended. Script-creat
 mod that collide with different meanings in the stock tables are renumbered; static-name indices are shifted;
 the seven reference tables are rebuilt as stock rows + mod rows.
 """
-import struct, sys, hashlib
+import os, struct, sys, hashlib
 sys.path.insert(0, __import__('os').path.dirname(__import__('os').path.abspath(__file__)))
 import read_only_cache_inspector as R
 from cachefmt import parse
@@ -175,19 +175,23 @@ def merge(stock, gen):
                     cur = struct.unpack_from('<i', gen, off)[0]
                     assert cur == ref['id'], (f['name'], hex(off), cur, ref['id'])
                     mb[off - base:off - base + 4] = u32(cur + shift); patched.append((f['name'], 'static', cur, cur + shift))
-        for old, new in remap.items():
-            if old < 0x100000:
-                i = gen.find(u32(old), mod['start'], mod['end'])
-                while i != -1:
-                    if not any(a <= i < b for a, b in bc_ranges):
-                        if any(c['offset'] <= i < c['end'] for c in mod['m']['classes']):
-                            mb[i - base:i - base + 4] = u32(new); patched.append(('class-record', hex(i), old, new))
-                        else:
-                            # Function ids only live in bytecode and class records. A match anywhere else is a
-                            # coincidental byte pattern (e.g. inside a hash) and must not be touched; verify()
-                            # below still proves every reference resolves exactly as before.
-                            patched.append(('skipped-coincidence', hex(i), old, new))
-                    i = gen.find(u32(old), i + 1, mod['end'])
+        # Function ids outside bytecode live in exactly these fields: every function record's own Id, and each
+        # class's MethodTable, FactoryRefs and BehaviorRefs. Patch only there - never scan raw bytes (line-number
+        # and variable-position tables can hold the same numbers by coincidence and must stay untouched).
+        fixed = set()
+        def fix_at(i, label):
+            if i in fixed:
+                return
+            v = struct.unpack_from('<i', gen, i)[0]
+            if 0 <= v < 0x100000 and v in remap:
+                mb[i - base:i - base + 4] = u32(remap[v]); patched.append((label, hex(i), v, remap[v])); fixed.add(i)
+        for f in mod['m']['functions']:
+            fix_at(f['id_offset'], 'function-id')
+        for c in mod['m']['classes']:
+            for (rn, a0, b0) in c['ref_regions']:
+                for i in range(a0, b0 - 3):
+                    if (i - a0) % 4 == 0:
+                        fix_at(i, 'class-' + rn)
         mod_blobs.append(bytes(mb))
 
     # 3. Tables
@@ -254,9 +258,32 @@ def verify(stock, gen, out):
     assert not bad, f'{len(bad)} functions resolve differently after merge, e.g. {bad[:3]}'
     return pm['counts']
 
+def apply_stock_patches(out, path):
+    """Optional: a mod can change single numbers inside stock functions (mod.json "patches").
+    Each entry is checked against the value it expects; a mismatch aborts the build (game code differs)."""
+    import json
+    if not path or not os.path.exists(path):
+        return out
+    entries = json.load(open(path, encoding='utf-8-sig'))
+    if not entries:
+        return out
+    pm = R.parse_cache(out, 'm')
+    funcs = {f['qualified']: f for m in pm['modules'] for f in m['functions']}
+    buf = bytearray(out)
+    for e in entries:
+        f = funcs.get(e['function'])
+        assert f is not None, 'patch target not found: ' + e['function']
+        off = f['bytecode_offset'] + int(e['dword']) * 4
+        cur = struct.unpack_from('<i', buf, off)[0]
+        assert cur == int(e['expect']), f"patch {e['function']}: found {cur}, expected {e['expect']} (game code changed)"
+        struct.pack_into('<i', buf, off, int(e['set']))
+        print('  stock patch', e['function'], cur, '->', e['set'])
+    return bytes(buf)
+
 if __name__ == '__main__':
     stock = open(sys.argv[1], 'rb').read(); gen = open(sys.argv[2], 'rb').read()
     out, remap, patched, stubs = merge(stock, gen)
+    out = apply_stock_patches(out, sys.argv[4] if len(sys.argv) > 4 else None)
     if stubs: print('dropped stand-in modules:', stubs)
     counts = verify(stock, gen, out)
     print('verified:', counts['modules'], 'modules,', counts['functions'], 'functions, all references unchanged')

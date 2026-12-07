@@ -1,5 +1,14 @@
 # Shuffle% changelog
 
+## 1.1.2
+
+- Download re-uploaded: INSTALL.cmd now says which version you are installing, which you have and which is newest, and can fetch the newest one for you.
+No change to how Shuffle% plays. Installer update:
+- Works with the 2026-12-07 VHOLUME update.
+- Installs alongside our other VHOLUME mods: each install adds to the others.
+- Updating from 1.0.x after a game update: just run the new INSTALL.cmd. Do not run the old RESTORE.cmd.
+- The installer no longer mistakes a game file changed by another mod (for example InfiniRace) for the original. It now tells you, and lets you keep that file and continue from the original game file, or cancel ([#1](https://github.com/juiceybgg/ShufflePercent/issues/1)).
+
 ## 1.0.3
 - Playlists only hold levels from the pool you are looking at. Switching between MAIN / B-SIDES / ALL / OTHER drops
   picks from categories that are no longer shown, so a B-side picked in the B-SIDES view is #1, not #33 behind hidden

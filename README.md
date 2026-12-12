@@ -4,7 +4,7 @@ A VHOLUME mod for random runs, challenges and playlists.
 
 **[Download 1.1.2](https://github.com/juiceybgg/ShufflePercent/releases/download/v1.1.2/ShufflePercent-1.1.2-standalone.zip)**
 
-For VHOLUME Steam build <!-- build -->27187938<!-- /build --> (<!-- date -->2026-12-07<!-- /date -->), Windows. [Changelog](CHANGELOG.md). [Older versions](https://github.com/juiceybgg/ShufflePercent/releases)
+For VHOLUME Steam build <!-- build -->27325765<!-- /build --> (<!-- date -->2026-12-11<!-- /date -->), Windows. [Changelog](CHANGELOG.md). [Older versions](https://github.com/juiceybgg/ShufflePercent/releases)
 
 ![Shuffle% menu](media/menu.jpg)
 
@@ -44,7 +44,7 @@ Steam can update the game again later. Verify integrity of game files gets you b
 <!-- versions -->
 | Shuffle% | VHOLUME Steam build | Game updated | Steam console command for that game version |
 |---|---|---|---|
-| [1.1.2](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.1.2) | 27187938 | 2026-12-07 | `download_depot 4131730 4131731 2985679059996029881` |
+| [1.1.2](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.1.2) | 27325765 | 2026-12-11 | `download_depot 4131730 4131731 5022810199269099972` |
 | [1.0.3](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.0.3) | 26877153 | 2026-11-25 | `download_depot 4131730 4131731 3802526547632874139` |
 | [1.0.2](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.0.2) | 26877153 | 2026-11-25 | `download_depot 4131730 4131731 3802526547632874139` |
 | [1.0.1](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.0.1) | 26877153 | 2026-11-25 | `download_depot 4131730 4131731 3802526547632874139` |

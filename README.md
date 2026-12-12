@@ -2,19 +2,21 @@
 
 A VHOLUME mod for random runs, challenges and playlists.
 
-**[Download 1.1.2](https://github.com/juiceybgg/ShufflePercent/releases/download/v1.1.2/ShufflePercent-1.1.2-standalone.zip)**
+[Download 1.1.2](https://github.com/juiceybgg/ShufflePercent/releases/download/v1.1.2/ShufflePercent-1.1.2-standalone.zip)
 
-For VHOLUME Steam build <!-- build -->27325765<!-- /build --> (<!-- date -->2026-12-11<!-- /date -->), Windows. [Changelog](CHANGELOG.md). [Older versions](https://github.com/juiceybgg/ShufflePercent/releases)
+For VHOLUME Steam build <!-- build -->27325765<!-- /build --> (<!-- date -->2026-12-11<!-- /date -->), Windows. [Older versions](https://github.com/juiceybgg/ShufflePercent/releases)
+
+This is a beta. It works for me, but there may still be issues. If something breaks, open an issue and say what you did. What changed in each version: [CHANGELOG](CHANGELOG.md). Known issues: [issues](https://github.com/juiceybgg/ShufflePercent/issues).
 
 ![Shuffle% menu](media/menu.jpg)
 
-## Modes
+## What it does
 
 - Shuffle%: a random run through the levels you pick.
 - Challenge: 5 levels you have times on, each with a target. Beat the total.
 - Playlist: your own lists in your own order. Has an All Author Times preset.
 
-Every run is saved with splits. Press F8 during a run to see them.
+- Splits. Every run is saved with splits. Press F8 during a run to see them.
 
 ## Install
 
@@ -27,6 +29,14 @@ Want this together with my other mods? Use the [VHOLUME Mod Loader](https://gith
 To uninstall, run `RESTORE.cmd`.
 
 Updating from an older version: just run `INSTALL.cmd` from the new download. Do not run the old version's `RESTORE.cmd` after a game update: 1.0.3 and older would put the previous game's script file back. If you already did, use Steam's Verify integrity of game files, then install.
+
+If anything goes wrong, you can always get the normal game back with Steam: right-click VHOLUME > Properties > Installed Files > Verify integrity of game files. That puts the game's own files back.
+
+## How it works
+
+Shuffle% is internal: it runs inside the game as a script, the same way the game's own features do. There's no injector, DLL or program running next to the game.
+
+VHOLUME is built with a scripting language it compiles itself. The installer puts the mod's script files in the game's `Script` folder, lets the game compile them once, adds the result to the game's compiled script file, then removes its files again. A copy of the original file is kept so `RESTORE.cmd` can put it back exactly. The installer only touches its own files: if another mod has files there, it leaves them alone, and if something else has changed the game's script file, it stops without changing anything.
 
 ## Game updated?
 

@@ -8,6 +8,9 @@
 // Render-opacity marker that identifies our run-timer text block inside the game's HUD.
 const float32 SHUFFLE_TEXT_MARKER = 0.997;
 
+// Version shown in the shared mod hub; matches the VERSION file and mod.json.
+const FString SP_VERSION = "1.2.0";
+
 // ---- shared helpers ---------------------------------------------------------------------
 
 FLinearColor SpWhite() { return FLinearColor(0.92, 0.92, 0.92, 1); }
@@ -63,10 +66,18 @@ int SpGameBestMs(FString Path)
     return 0;
 }
 
-// Loads a playlist entry: a normal level, or a workshop map ("ws_<id>") through the game's own workshop launch.
+// True for a workshop map key ("ws_<id>", written by scripts/Prebuild.ps1). Stock levels are
+// "/Game/..." paths. Contains is used instead of StartsWith/Left (those are on the project's avoid list).
+bool SpIsWorkshop(FString Path)
+{
+    return Path.Contains("ws_") && !Path.Contains("/");
+}
+
+// Loads a playlist entry: a normal level, or a workshop map through the game's own workshop launch.
+// A ws_ key must never reach OpenLevel: that package path cannot exist.
 void SpOpen(FString Path)
 {
-    if (SpWorkshopName(Path) != Path)
+    if (SpIsWorkshop(Path))
         LoadCustomMapByKey(Path);
     else
         Gameplay::OpenLevel(FName(Path), true, "");
@@ -147,7 +158,7 @@ TArray<FString> SpMainMaps()
 // The 31 B-sides (one per main level). Community guides name them; matched to files in the game's pak.
 // Confirmed by the player: kreedz = Gold_onlyup, fragment = Gold_fastlife_B, mucuslife03 = Gold_test03,
 // mucuslife07 = Gold_test07, og_conapt = ConaptProject00. All 31 confirmed. The game's own
-// IsBSideLevel check (SpBSideMaps) overrides this list when it answers.
+// IsBSideLevel check (SpBSideMaps) extends this list: a live answer can add, never drop.
 TArray<FString> SpBSideFallback()
 {
     TArray<FString> Maps;
@@ -194,21 +205,30 @@ TArray<FString> SpBSideCandidates()
     return Maps;
 }
 
-// B-sides as the game itself reports them (Utilities.GlobalUtilities IsBSideLevel); the fixed list above
-// is only used if the game answers "no" for everything.
+// B-sides as the game itself reports them (Utilities.GlobalUtilities IsBSideLevel), merged with the
+// fixed list above: a live answer can only add levels, never drop one.
 TArray<FString> SpBSideMaps()
 {
+    TArray<FString> Result = SpBSideFallback();
     TArray<FString> All = SpBSideCandidates();
-    TArray<FString> Live;
     for (int i = 0; i < All.Num(); i++)
     {
         FString Short = SpShort(All[i]);
-        if (IsBSideLevel(Short))
-            Live.Add(All[i]);
+        if (!IsBSideLevel(Short))
+            continue;
+        bool bKnown = false;
+        for (int k = 0; k < Result.Num(); k++)
+        {
+            if (Result[k] == All[i])
+            {
+                bKnown = true;
+                break;
+            }
+        }
+        if (!bKnown)
+            Result.Add(All[i]);
     }
-    if (Live.Num() == 0)
-        return SpBSideFallback();
-    return Live;
+    return Result;
 }
 
 // Playable levels in the pak that are neither main maps nor B-sides (dev / unreleased; some may have no finish).
@@ -566,6 +586,9 @@ class UShufflePercentSave : USaveGame
     bool bOrdered = false;     // custom playlist run: fixed order, the F8 panel never pauses
     UPROPERTY()
     FString PlayName;
+    // Last automatic action of the run (e.g. a skipped map), shown in the F8 panel's footer.
+    UPROPERTY()
+    FString Notice;
 }
 
 // Permanent log of every SHUFFLE% run start and level completion (save slot ShufflePercentHistory).
@@ -582,7 +605,6 @@ class UShufflePercentHistory : USaveGame
 UCLASS()
 class UShufflePercentSubsystem : UScriptWorldSubsystem
 {
-    UUserWidget InjectedMenu;
     UUserWidget ShuffleEntry;
 
     float64 Baseline = 0;
@@ -602,6 +624,11 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
     UFUNCTION(BlueprintOverride)
     void OnWorldBeginPlay()
     {
+        MuRegister("ShufflePercent", "Shuffle%", SP_VERSION, "Plays random levels back to back, each with a time limit. Choose levels, then press Start.", this);
+        MuAddAction("ShufflePercent", "setup", "Open Shuffle%", "Pick levels and start a shuffle run", n"HubOpenSetup");
+        MuAddAction("ShufflePercent", "history", "Run history", "Past shuffle runs", n"HubOpenHistory");
+        if (MuIsOff("ShufflePercent"))
+            return;
         UShufflePercentSave Run = LoadRun();
         if (Gameplay::GetCurrentLevelName(true).Contains("MainMenu"))
         {
@@ -612,7 +639,6 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
                 SaveRun(Run);
             }
             bMainMenuWorld = true;
-            System::SetTimer(this, n"PollMainMenu", 0.5, true);
             return;
         }
         if (Run == nullptr || !Run.bActive)
@@ -637,6 +663,20 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
             System::SetTimer(this, n"PollRun", 0.01, true);
             System::SetTimer(this, n"AttachHud", 0.5, true);
         }
+    }
+
+    UFUNCTION()
+    void HubOpenSetup()
+    {
+        MuCloseMenu();
+        OpenSetup();
+    }
+
+    UFUNCTION()
+    void HubOpenHistory()
+    {
+        MuCloseMenu();
+        OpenHistory();
     }
 
     // ---- level completion + run timer ------------------------------------------------------
@@ -690,6 +730,7 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
                 Run.LevelBankedSeconds = 0;
                 Run.LevelBankedIndex = -1;
                 Run.LevelResets = 0;
+                Run.Notice = "";
                 SaveRun(Run);
                 RunCache = Run;
                 SaveRunRecord(Run, false);
@@ -845,17 +886,65 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         Run.Index++;
         if (Run.Index >= Run.Order.Num())
         {
-            Run.bActive = false;    // run complete
-            SaveRun(Run);
-            RunCache = Run;
-            SaveRunRecord(Run, true);
-            bFinalShown = true;
-            PanelScroll = 0;
-            SetPanel(true, false);  // show the full splits automatically (no pause)
+            FinishRun(Run);
             return;
         }
         SaveRun(Run);
+        RunCache = Run;
+        OpenCurrent();
+    }
+
+    // Ends the run and shows the results panel (also used when every map left was skipped).
+    void FinishRun(UShufflePercentSave Run)
+    {
+        Run.bActive = false;    // run complete
+        SaveRun(Run);
+        RunCache = Run;
+        SaveRunRecord(Run, true);
+        bFinalShown = true;
+        PanelScroll = 0;
+        SetPanel(true, false);  // show the full splits automatically (no pause)
+    }
+
+    FString OpenVerifyFrom = "";
+
+    // Opens Run.Order[Run.Index], then checks a few seconds later that the world really changed.
+    // OpenLevel / LoadCustomMapByKey report nothing, so a workshop map that is gone would otherwise
+    // leave the run frozen (bAdvancing stays true, no timer left, no skip key).
+    void OpenCurrent()
+    {
+        UShufflePercentSave Run = LoadRun();
+        if (Run == nullptr || !Run.bActive || Run.Index < 0 || Run.Index >= Run.Order.Num())
+            return;
+        SaveRun(Run);
+        RunCache = Run;
+        OpenVerifyFrom = Gameplay::GetCurrentLevelName(true);
         SpOpen(Run.Order[Run.Index]);
+        System::SetTimer(this, n"VerifyOpen", 5.0, false);
+    }
+
+    UFUNCTION()
+    void VerifyOpen()
+    {
+        if (OpenVerifyFrom == "" || Gameplay::GetCurrentLevelName(true) != OpenVerifyFrom)
+            return;   // the level changed: the open worked (this timer dies with the old world)
+        OpenVerifyFrom = "";
+        UShufflePercentSave Run = LoadRun();
+        if (Run == nullptr || !Run.bActive || Run.Index < 0 || Run.Index >= Run.Order.Num())
+            return;
+        FString Map = SpPretty(Run.Order[Run.Index]);
+        Run.Notice = f"Skipped (would not open): {Map}";
+        // RemoveAt keeps Order, TargetMs and the split arrays aligned: Index stays the first
+        // unplayed entry, which PollRun needs to record the next split.
+        Run.Order.RemoveAt(Run.Index);
+        if (Run.bChallenge && Run.Index < Run.TargetMs.Num())
+            Run.TargetMs.RemoveAt(Run.Index);
+        SaveRun(Run);   // OpenCurrent re-reads the slot, so the skip must be on it
+        RunCache = Run;
+        if (Run.Index >= Run.Order.Num())
+            FinishRun(Run);
+        else
+            OpenCurrent();
     }
 
     FString FormatTime(float64 Seconds)
@@ -973,6 +1062,8 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
     UShufflePercentSettings Cfg;
     UShufflePercentStats Stats;
     UShufflePercentSave RunCache;
+    // Best IL per level, filled on first use and cleared whenever it can change.
+    TMap<FString, int> BestCache;
     bool bMainMenuWorld = false;
     bool bSetupOpen = false;
     bool bPanelOpen = false;
@@ -1012,18 +1103,28 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
 
     int BestIlFor(FString Path)
     {
+        int Cached = 0;
+        if (BestCache.Find(Path, Cached))
+            return Cached;
         // Prefer the game's own personal best; fall back to the best seen in Shuffle% runs.
         int GameBest = SpGameBestMs(Path);
         if (GameBest > 0)
+        {
+            BestCache.Add(Path, GameBest);
             return GameBest;
+        }
         if (Stats == nullptr)
             return 0;
         FString Key = SpShort(Path);
         for (int i = 0; i < Stats.Maps.Num(); i++)
         {
             if (Stats.Maps[i] == Key)
+            {
+                BestCache.Add(Path, Stats.BestIlMs[i]);
                 return Stats.BestIlMs[i];
+            }
         }
+        BestCache.Add(Path, 0);
         return 0;
     }
 
@@ -1409,10 +1510,14 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         }
         if (bPaint)
         {
+            // The widget's release event ends a drag. This is only a safety net for a missed release, and it
+            // counts from the last cell painted, so a long drag keeps going. (The player's own mouse-button
+            // state is not seen while the menu has the mouse, so it cannot be used here.)
             if (Now - LastPaintTime > 20.0)
                 SlotRelease();
             if (bPaint && bSlot && Hit != PaintLast)
             {
+                LastPaintTime = Now;
                 int Step = Hit > PaintLast ? 1 : -1;
                 bool bSameCol = Math::FloorToInt((Hit - 13) / 32.0) == Math::FloorToInt((PaintLast - 13) / 32.0);
                 int From = bSameCol ? PaintLast + Step : Hit;
@@ -1583,7 +1688,7 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         return L;
     }
 
-    // Levels in the current mode (what the shuffle draws from).
+    // Levels in the current mode (what the shuffle draws from), each path once (first wins).
     TArray<FString> TabList()
     {
         TArray<FString> L;
@@ -1592,7 +1697,19 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         {
             TArray<FString> A = CatList(Cats[c]);
             for (int i = 0; i < A.Num(); i++)
-                L.Add(A[i]);
+            {
+                bool bSeen = false;
+                for (int k = 0; k < L.Num(); k++)
+                {
+                    if (L[k] == A[i])
+                    {
+                        bSeen = true;
+                        break;
+                    }
+                }
+                if (!bSeen)
+                    L.Add(A[i]);
+            }
         }
         return L;
     }
@@ -1810,8 +1927,14 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
 
     void CloseSetup()
     {
+        // [X] / START / HISTORY while renaming: cancel the edit, the stored name is untouched.
+        bNaming = false;
         bSetupOpen = false;
+        // Closing mid-drag must still commit the painted toggles.
+        if (bPaintDirty)
+            PathsDone();
         bPaint = false;
+        bPaintDirty = false;
         if (SetupMenu != nullptr)
             SetupMenu.SetVisibility(ESlateVisibility::Collapsed);
         MenuTickStop();
@@ -3370,6 +3493,7 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         if (bOpen)
         {
             Stats = LoadStats();
+            BestCache.Empty();
             NextPanelDraw = 0;
             RefreshPanel();
         }
@@ -3523,7 +3647,10 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
             PanelMenu.Cell(SP_ROWS - 2, 0, f"Sum of best {SB}", SpGrey());
         }
         PanelMenu.SetLine(PanelMenu.Footer, "F8 or [ X ]: close   Wheel / PgUp / PgDn: scroll   Drag: move", SpGrey());
-        PanelMenu.SetLine(PanelMenu.Footer2, "Read-only: your IL and speedrun times are untouched.", SpGrey());
+        if (RunCache.Notice != "")
+            PanelMenu.SetLine(PanelMenu.Footer2, RunCache.Notice, SpRed());
+        else
+            PanelMenu.SetLine(PanelMenu.Footer2, "Read-only: your IL and speedrun times are untouched.", SpGrey());
     }
 
     // ---- playlist ----
@@ -4226,7 +4353,6 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
                 bNaming = true;
                 NameBackup = Pls.Names[Cfg.PlIndex];
                 NameBuf.Empty();
-                Pls.Names[Cfg.PlIndex] = "";
             }
         }
         else if (Id == 147)
@@ -4296,9 +4422,13 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         FString Nm = "";
         if (bOn && Pls != nullptr && Cfg.PlIndex >= 0 && Cfg.PlIndex < Pls.Names.Num())
         {
-            Nm = Pls.Names[Cfg.PlIndex];
             if (bNaming)
-                Nm = f"{Nm}_";
+            {
+                FString Typed = NameJoined();
+                Nm = f"{Typed}_";
+            }
+            else
+                Nm = Pls.Names[Cfg.PlIndex];
         }
         SetupMenu.SetLine(PlNameText, bOn ? f"< {Nm} >" : "", bNaming ? SpGold() : SpWhite());
         SetupMenu.SetLine(PlRename, bOn ? (bNaming ? "TYPE, ENTER" : "RENAME") : "", SpGold());
@@ -4389,6 +4519,14 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         NameChars.Add("-");
     }
 
+    FString NameJoined()
+    {
+        FString S = "";
+        for (int i = 0; i < NameBuf.Num(); i++)
+            S += NameBuf[i];
+        return S;
+    }
+
     void HandleNaming(APlayerController PC, bool kBack, bool kEsc)
     {
         BuildNameKeys();
@@ -4401,13 +4539,16 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         bool bEnter = PollKey(PC, EKeys::Enter, 90, false);
         if (kEsc)
         {
-            Pls.Names[Idx] = NameBackup;
+            // Cancel: the stored name was never changed, so there is nothing to put back.
             bNaming = false;
         }
         else if (bEnter)
         {
-            if (Pls.Names[Idx] == "")
-                Pls.Names[Idx] = NameBackup;
+            // Save only a real name: empty or whitespace-only keeps the old one.
+            FString Joined = NameJoined();
+            Joined = Joined.TrimStartAndEnd();
+            if (!Joined.IsEmpty())
+                Pls.Names[Idx] = Joined;
             bNaming = false;
             SavePlaylists();
         }
@@ -4420,10 +4561,6 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
                 if (PollKey(PC, NameKeys[i], 100 + i, false) && NameBuf.Num() < 12)
                     NameBuf.Add(NameChars[i]);
             }
-            FString Joined = "";
-            for (int i = 0; i < NameBuf.Num(); i++)
-                Joined += NameBuf[i];
-            Pls.Names[Idx] = Joined;
         }
         RefreshSetup();
     }
@@ -4561,153 +4698,6 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
         SpOpen(Maps[0]);
     }
 
-    // ---- main menu button -------------------------------------------------------------
-
-    UFUNCTION()
-    void PollMainMenu()
-    {
-        TArray<UUserWidget> Menus;
-        Widget::GetAllWidgetsOfClass(Menus, UUserWidget::StaticClass(), false);
-        for (int i = 0; i < Menus.Num(); i++)
-        {
-            UUserWidget Menu = Menus[i];
-            if (Menu == nullptr || Menu == InjectedMenu)
-                continue;
-            if (!Menu.GetClass().GetName().ToString().Contains("MainMenu"))
-                continue;
-            if (InjectInto(Menu))
-                InjectedMenu = Menu;
-        }
-    }
-
-    UFUNCTION()
-    void OnShuffleClicked()
-    {
-        if (!bSetupOpen)
-            OpenSetup();
-    }
-
-    bool InjectInto(UUserWidget Menu)
-    {
-        TArray<UWidget> All;
-        Menu.GetAllWidgets(All);
-        UUserWidget Template = FindByLayout(All);
-        if (Template == nullptr)
-            return false;
-        UPanelWidget Container = Template.GetParent();
-        if (Container == nullptr)
-            return false;
-        for (int i = 0; i < Container.GetChildrenCount(); i++)
-        {
-            if (GetLabel(Container.GetChildAt(i)).ToUpper() == "SHUFFLE%")
-                return true;
-        }
-
-        TSubclassOf<UUserWidget> EntryClass = TSubclassOf<UUserWidget>(Template.GetClass());
-        ShuffleEntry = WidgetBlueprint::CreateWidget(EntryClass, Gameplay::GetPlayerController(0));
-        if (ShuffleEntry == nullptr)
-            return false;
-        SetLabel(ShuffleEntry, "SHUFFLE%");
-        TArray<UWidget> Inner;
-        ShuffleEntry.GetAllWidgets(Inner);
-        for (int i = 0; i < Inner.Num(); i++)
-        {
-            UButton Button = Cast<UButton>(Inner[i]);
-            if (Button != nullptr)
-                Button.OnClicked.AddUFunction(this, n"OnShuffleClicked");
-        }
-        CopySlotLayout(Template.Slot, Container.AddChild(ShuffleEntry));
-        System::SetTimer(this, n"TintButton", 0.06, true);
-        return true;
-    }
-
-    // The main-menu button slowly drifts through light pastel colours.
-    UTextBlock ShuffleText;
-
-    UFUNCTION()
-    void TintButton()
-    {
-        if (ShuffleEntry == nullptr)
-        {
-            System::ClearTimer(this, "TintButton");
-            return;
-        }
-        if (ShuffleText == nullptr)
-        {
-            TArray<UWidget> Inner;
-            ShuffleEntry.GetAllWidgets(Inner);
-            for (int i = 0; i < Inner.Num() && ShuffleText == nullptr; i++)
-                ShuffleText = Cast<UTextBlock>(Inner[i]);
-            if (ShuffleText == nullptr)
-                return;
-        }
-        float64 T = Gameplay::GetRealTimeSeconds() * 0.5;
-        FLinearColor C = FLinearColor(0.80 + 0.20 * Math::Sin(T), 0.80 + 0.20 * Math::Sin(T + 2.094), 0.80 + 0.20 * Math::Sin(T + 4.189), 1.0);
-        ShuffleText.SetColorAndOpacity(FSlateColor(C));
-    }
-
-    // The vertical box holding the most visible same-class labelled buttons (at least 4).
-    UUserWidget FindByLayout(TArray<UWidget> All)
-    {
-        UUserWidget Best;
-        int BestCount = 0;
-        for (int i = 0; i < All.Num(); i++)
-        {
-            UVerticalBox Box = Cast<UVerticalBox>(All[i]);
-            if (Box == nullptr)
-                continue;
-            int Count = Box.GetChildrenCount();
-            for (int c = 0; c < Count; c++)
-            {
-                UUserWidget First = Cast<UUserWidget>(Box.GetChildAt(c));
-                if (First == nullptr || !IsShown(First))
-                    continue;
-                TArray<UUserWidget> Same;
-                for (int k = 0; k < Count; k++)
-                {
-                    UUserWidget Other = Cast<UUserWidget>(Box.GetChildAt(k));
-                    if (Other == nullptr || !IsShown(Other) || Other.GetClass() != First.GetClass())
-                        continue;
-                    if (GetLabel(Other).TrimStartAndEnd().IsEmpty())
-                        continue;
-                    Same.Add(Other);
-                }
-                if (Same.Num() >= 4 && Same.Num() > BestCount)
-                {
-                    BestCount = Same.Num();
-                    Best = Same[Same.Num() - 1];
-                }
-                break;
-            }
-        }
-        return Best;
-    }
-
-    bool IsShown(UWidget Item)
-    {
-        ESlateVisibility Vis = Item.GetVisibility();
-        return Vis != ESlateVisibility::Collapsed && Vis != ESlateVisibility::Hidden;
-    }
-
-    FString GetLabel(UWidget Item)
-    {
-        UTextBlock Direct = Cast<UTextBlock>(Item);
-        if (Direct != nullptr)
-            return Direct.GetText().ToString();
-        UUserWidget User = Cast<UUserWidget>(Item);
-        if (User == nullptr)
-            return "";
-        TArray<UWidget> Inner;
-        User.GetAllWidgets(Inner);
-        for (int i = 0; i < Inner.Num(); i++)
-        {
-            UTextBlock Text = Cast<UTextBlock>(Inner[i]);
-            if (Text != nullptr)
-                return Text.GetText().ToString();
-        }
-        return "";
-    }
-
     void SetLabel(UUserWidget Entry, FString Label)
     {
         TArray<UWidget> Inner;
@@ -4718,17 +4708,5 @@ class UShufflePercentSubsystem : UScriptWorldSubsystem
             if (Text != nullptr)
                 Text.SetText(FText::FromString(Label));
         }
-    }
-
-    void CopySlotLayout(UPanelSlot From, UPanelSlot To)
-    {
-        UVerticalBoxSlot Src = Cast<UVerticalBoxSlot>(From);
-        UVerticalBoxSlot Dst = Cast<UVerticalBoxSlot>(To);
-        if (Src == nullptr || Dst == nullptr)
-            return;
-        Dst.SetPadding(Src.Padding);
-        Dst.SetHorizontalAlignment(Src.HorizontalAlignment);
-        Dst.SetVerticalAlignment(Src.VerticalAlignment);
-        Dst.SetSize(Src.Size);
     }
 }

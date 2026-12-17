@@ -2,7 +2,7 @@ SHUFFLE%  -  an extra game mode for VHOLUME
 ==========================================
 
 WHAT IT ADDS
-  A SHUFFLE% button in the main menu with three modes:
+  Shuffle% opens from the Mods button in the main menu (it shows up there once Shuffle% is installed), with three modes:
     SHUFFLE%   a random run of the levels you tick (Main / B-sides / All / Other + Workshop). Choose the length.
                Main runs can start on racetrack and end on Credits00 (tick the two boxes), or leave them in the shuffle.
     CHALLENGE  5 random levels you already have a time on. Each gets a target (your best + a margin: Chill / Normal / Hard).

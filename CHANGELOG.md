@@ -1,5 +1,11 @@
 # Shuffle% changelog
 
+## 1.2.0 (2026-12-17)
+
+- Shuffle% now opens from the Mods button on the main menu, with Run history next to it. The button is shared with other VHOLUME mods and shows up when an installed mod has a menu page. Shuffle% can be switched off there without uninstalling it.
+- Workshop maps that are no longer available are skipped instead of freezing the run, and the F8 panel says which one was skipped.
+- B-side detection now keeps the full built-in list and only adds levels the game reports on top of it.
+
 ## 1.1.2
 
 - Download re-uploaded: INSTALL.cmd now says which version you are installing, which you have and which is newest, and can fetch the newest one for you.

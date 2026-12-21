@@ -9,7 +9,7 @@
 const float32 SHUFFLE_TEXT_MARKER = 0.997;
 
 // Version shown in the shared mod hub; matches the VERSION file and mod.json.
-const FString SP_VERSION = "1.2.0";
+const FString SP_VERSION = "1.2.1";
 
 // ---- shared helpers ---------------------------------------------------------------------
 

@@ -1,5 +1,11 @@
 # Shuffle% changelog
 
+## 1.2.1 (2026-12-21)
+
+No change to how Shuffle% plays.
+
+- Installer: if the record of what is installed goes missing, the installer now recognises every one of my mods in the game file, so it can no longer save an already modded file as the original. It also knows the original file of the current VHOLUME version (Steam build 27527208).
+
 ## 1.2.0 (2026-12-17)
 
 - Shuffle% now opens from the Mods button on the main menu, with Run history next to it. The button is shared with other VHOLUME mods and shows up when an installed mod has a menu page. Shuffle% can be switched off there without uninstalling it.

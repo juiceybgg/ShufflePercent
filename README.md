@@ -2,9 +2,9 @@
 
 A VHOLUME mod for random runs, challenges and playlists.
 
-[Download 1.2.0](https://github.com/juiceybgg/ShufflePercent/releases/download/v1.2.0/ShufflePercent-1.2.0-standalone.zip)
+[Download 1.2.1](https://github.com/juiceybgg/ShufflePercent/releases/download/v1.2.1/ShufflePercent-1.2.1-standalone.zip)
 
-For VHOLUME Steam build <!-- build -->27509230<!-- /build --> (<!-- date -->2026-12-18<!-- /date -->), Windows. [Older versions](https://github.com/juiceybgg/ShufflePercent/releases)
+For VHOLUME Steam build <!-- build -->27527208<!-- /build --> (<!-- date -->2026-12-19<!-- /date -->), Windows. [Older versions](https://github.com/juiceybgg/ShufflePercent/releases)
 
 This is a beta. It works for me, but there may still be issues. If something breaks, open an issue and say what you did. What changed in each version: [CHANGELOG](CHANGELOG.md). Known issues: [issues](https://github.com/juiceybgg/ShufflePercent/issues).
 
@@ -54,7 +54,8 @@ Steam can update the game again later. Verify integrity of game files gets you b
 <!-- versions -->
 | Shuffle% | VHOLUME Steam build | Game updated | Steam console command for that game version |
 |---|---|---|---|
-| [1.2.0](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.2.0) | 27509230 | 2026-12-18 | `download_depot 4131730 4131731 845407865333854520` |
+| [1.2.1](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.2.1) | 27527208 | 2026-12-19 | `download_depot 4131730 4131731 6880566466159715338` |
+| [1.2.0](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.2.0) | 27527208 | 2026-12-19 | `download_depot 4131730 4131731 6880566466159715338` |
 | [1.1.2](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.1.2) | 27325765 | 2026-12-11 | `download_depot 4131730 4131731 5022810199269099972` |
 | [1.0.3](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.0.3) | 26877153 | 2026-11-25 | `download_depot 4131730 4131731 3802526547632874139` |
 | [1.0.2](https://github.com/juiceybgg/ShufflePercent/releases/tag/v1.0.2) | 26877153 | 2026-11-25 | `download_depot 4131730 4131731 3802526547632874139` |
